@@ -96,14 +96,28 @@ func Run(ctx context.Context, dir, version string) (retErr error) {
 	exited := make(chan struct{})
 	var childErr error
 	go func() { childErr = child.Wait(); close(exited); done <- childErr }()
-	defer func() {
-		_ = syscall.Kill(-child.Process.Pid, syscall.SIGTERM)
+	var stopOnce sync.Once
+	stopChild := func() {
+		stopOnce.Do(func() {
+			_ = syscall.Kill(-child.Process.Pid, syscall.SIGTERM)
+			select {
+			case <-exited:
+			case <-time.After(4 * time.Second):
+				_ = syscall.Kill(-child.Process.Pid, syscall.SIGKILL)
+				<-exited
+			}
+		})
+	}
+	defer stopChild()
+	// Stop requests must also clean up a worker while tsnet is still starting.
+	go func() {
 		select {
+		case <-ctx.Done():
+			stopChild()
 		case <-exited:
-		case <-time.After(4 * time.Second):
-			_ = syscall.Kill(-child.Process.Pid, syscall.SIGKILL)
 		}
 	}()
+
 	readyCtx, readyCancel := context.WithTimeout(ctx, 20*time.Second)
 	defer readyCancel()
 	if e = waitReady(readyCtx, addr, done); e != nil {
@@ -128,6 +142,7 @@ func Run(ctx context.Context, dir, version string) (retErr error) {
 	target, _ := url.Parse("http://" + addr)
 	server := &http.Server{Handler: ReadOnlyProxy(target), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
 	defer server.Close()
+	defer stopChild() // child cleanup precedes potentially slow network teardown
 	serverDone := make(chan error, 1)
 	go func() { serverDone <- server.Serve(ln) }()
 	update := func() {
@@ -160,6 +175,9 @@ func Run(ctx context.Context, dir, version string) (retErr error) {
 	for {
 		select {
 		case <-ctx.Done():
+			// Network teardown can wait on relays. Stop the library process first,
+			// while launchd still gives us time for graceful cleanup.
+			stopChild()
 			return nil
 		case <-exited:
 			return fmt.Errorf("Calibre stopped: %v", childErr)

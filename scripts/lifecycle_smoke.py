@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='ct-', dir='/tmp') as directory:
         reservation.bind(('127.0.0.1', 0))
         port = reservation.getsockname()[1]
     service.save_config(os.environ['TAILNET_TEST_LIBRARY'], '/Applications/calibre.app/Contents/MacOS/calibre-server', 'calibre-tailnet-smoke', port, 8081)
-    with zipfile.ZipFile(root / 'dist/Calibre-Tailnet-0.1.0.zip') as archive:
+    with zipfile.ZipFile(root / 'dist/Calibre-Tailnet-0.1.1.zip') as archive:
         service.install_binary(lambda names: {name: archive.read(name) for name in names})
     try:
         service.start(at_login=False)

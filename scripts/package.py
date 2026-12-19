@@ -7,7 +7,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 
 
 def package(binary_dir, output, architectures):
@@ -39,7 +39,7 @@ def package(binary_dir, output, architectures):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--binary-dir', type=Path, default=ROOT / 'build')
-    parser.add_argument('--output', type=Path, default=ROOT / 'dist/Calibre-Tailnet-0.1.0.zip')
+    parser.add_argument('--output', type=Path, default=ROOT / 'dist/Calibre-Tailnet-0.1.1.zip')
     parser.add_argument('--architectures', nargs='+', choices=('arm64', 'amd64'), default=['arm64', 'amd64'])
     args = parser.parse_args()
     print(package(args.binary_dir, args.output, args.architectures))

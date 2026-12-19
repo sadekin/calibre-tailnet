@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p build
           for arch in arm64 amd64; do
-            GOARCH="$arch" go -C companion build -trimpath -ldflags='-s -w -X main.version=0.1.0' -o "../build/calibre-tailnet-darwin-$arch" ./cmd/calibre-tailnet
+            GOARCH="$arch" go -C companion build -trimpath -ldflags='-s -w -X main.version=0.1.1' -o "../build/calibre-tailnet-darwin-$arch" ./cmd/calibre-tailnet
             codesign --force --sign - "build/calibre-tailnet-darwin-$arch"
           done
           python scripts/notices.py
@@ -50,7 +50,7 @@ jobs:
           export TAILNET_TEST_LIBRARY="$RUNNER_TEMP/library"
           mkdir -p "$CALIBRE_CONFIG_DIRECTORY" "$TAILNET_TEST_LIBRARY"
           /Applications/calibre.app/Contents/MacOS/calibre-debug -c 'import sys; from calibre.db.legacy import LibraryDatabase; db=LibraryDatabase(sys.argv[1]); db.close()' "$TAILNET_TEST_LIBRARY"
-          /Applications/calibre.app/Contents/MacOS/calibre-customize -a dist/Calibre-Tailnet-0.1.0.zip
+          /Applications/calibre.app/Contents/MacOS/calibre-customize -a dist/Calibre-Tailnet-0.1.1.zip
           QT_QPA_PLATFORM=offscreen /Applications/calibre.app/Contents/MacOS/calibre-debug -e scripts/calibre_smoke.py
           python scripts/lifecycle_smoke.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

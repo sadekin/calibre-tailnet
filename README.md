@@ -7,7 +7,7 @@ library to your Tailscale network. Browse books in a browser or add the OPDS
 catalogue to a compatible reader. No router port-forwarding or macOS system VPN
 extension is needed on the library host.
 
-**v0.1.0 is a prerelease for macOS 13+ on Apple silicon and Intel, with Calibre
+**v0.1.1 is a prerelease for macOS 13+ on Apple silicon and Intel, with Calibre
 7+.** Tested locally with Calibre 7.6; CI also smoke-tests the current Calibre
 release. Windows and Linux desktop integration are not included yet.
 
@@ -16,7 +16,7 @@ release. Windows and Linux desktop integration are not included yet.
 1. Install [Calibre](https://calibre-ebook.com/download) on your Mac and
    [Tailscale](https://tailscale.com/download) on your phone. The Mac does not
    need the Tailscale menu-bar app for this plugin.
-2. Download **Calibre-Tailnet-0.1.0.zip** from
+2. Download **Calibre-Tailnet-0.1.1.zip** from
    [Releases](https://github.com/sadekin/calibre-tailnet/releases).
 3. In Calibre, open **Preferences → Plugins → Load plugin from file**, select
    the ZIP, accept Calibre's plugin-installation notice, and restart Calibre.

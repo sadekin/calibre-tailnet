@@ -13,8 +13,8 @@ Build each companion architecture, then bundle the installable plugin:
 
 ```sh
 mkdir -p build
-CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go -C companion build -trimpath -ldflags='-s -w -X main.version=0.1.0' -o ../build/calibre-tailnet-darwin-arm64 ./cmd/calibre-tailnet
-CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go -C companion build -trimpath -ldflags='-s -w -X main.version=0.1.0' -o ../build/calibre-tailnet-darwin-amd64 ./cmd/calibre-tailnet
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go -C companion build -trimpath -ldflags='-s -w -X main.version=0.1.1' -o ../build/calibre-tailnet-darwin-arm64 ./cmd/calibre-tailnet
+CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go -C companion build -trimpath -ldflags='-s -w -X main.version=0.1.1' -o ../build/calibre-tailnet-darwin-amd64 ./cmd/calibre-tailnet
 codesign --force --sign - build/calibre-tailnet-darwin-arm64
 codesign --force --sign - build/calibre-tailnet-darwin-amd64
 python3 scripts/notices.py

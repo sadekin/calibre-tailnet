@@ -12,7 +12,7 @@ import (
 	"syscall"
 )
 
-var version = "0.1.0-dev"
+var version = "0.1.1-dev"
 
 func main() {
 	if e := run(); e != nil {

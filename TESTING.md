@@ -1,4 +1,4 @@
-# Validation for 0.1.0
+# Validation for 0.1.1
 
 Locally exercised on macOS Sonoma 14.0 (Apple silicon), Calibre 7.6:
 
@@ -25,3 +25,6 @@ Not locally exercised: Intel execution, sleep/wake and logout/login over long
 periods, very large catalogues, managed-Mac application policies, or every
 third-party OPDS reader. The Intel binary is cross-compiled; this first release
 is a prerelease and is not Developer ID notarized.
+
+The shutdown sequence was also exercised repeatedly after CI exposed a race
+between child-process cleanup and Tailscale teardown.

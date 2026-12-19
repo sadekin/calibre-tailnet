@@ -12,7 +12,7 @@ import time
 from urllib.parse import urlsplit
 
 LABEL = 'local.calibre.tailnet'
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 
 
 def atomic_write(path, data, mode=0o600):
@@ -139,7 +139,7 @@ class Service:
         self.stop()
         self.agent.parent.mkdir(parents=True, exist_ok=True)
         agent = dict(Label=LABEL, ProgramArguments=[str(self.binary), 'run', '--data-dir', str(self.base)],
-                     RunAtLoad=True, KeepAlive={'SuccessfulExit': False}, ThrottleInterval=15,
+                     RunAtLoad=True, KeepAlive={'SuccessfulExit': False}, ThrottleInterval=15, ExitTimeOut=15,
                      StandardOutPath=str(self.base / 'service.log'),
                      StandardErrorPath=str(self.base / 'service-error.log'),
                      EnvironmentVariables={'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'})
