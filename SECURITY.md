@@ -5,7 +5,7 @@ by that policy to reach this node and port can browse and download the
 selected library. There is no additional Calibre password in this first
 version. Use a personal tailnet or restrict access with Tailscale grants.
 
-The Calibre server binds only to 127.0.0.1, with local unauthenticated writes
+The Calibre web worker binds only to 127.0.0.1, with local unauthenticated writes
 explicitly disabled. The remote proxy allows reading methods only and does
 not forward Calibre write endpoints. Other programs running as your macOS
 user can access your local server and private state directory.
@@ -21,3 +21,7 @@ folder to bug reports. Diagnostic exports must exclude them.
 
 Report security problems privately through the repository's GitHub security
 advisories rather than publishing credentials or book data in an issue.
+
+The worker reads a private SQLite snapshot, allowing coexistence with the desktop
+application without disabling Calibre's single-writer instance guard. Original
+book files are read in place. Catalogue updates require an explicit refresh.

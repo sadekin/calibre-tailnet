@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -17,6 +18,9 @@ import (
 	"tailscale.com/tsnet"
 	"time"
 )
+
+//go:embed worker.py
+var calibreWorker []byte
 
 type stateStore struct {
 	mu    sync.Mutex
@@ -75,7 +79,13 @@ func Run(ctx context.Context, dir, version string) (retErr error) {
 		return e
 	}
 	defer logFile.Close()
-	child := exec.Command(cfg.CalibreServer, "--listen-on=127.0.0.1", fmt.Sprintf("--port=%d", cfg.LocalPort), "--disable-auth", "--disable-local-write", "--disable-fallback-to-detected-interface", cfg.Library)
+	workerPath := filepath.Join(dir, "worker.py")
+	if err := os.WriteFile(workerPath, calibreWorker, 0600); err != nil {
+		return err
+	}
+	debugPath := filepath.Join(filepath.Dir(cfg.CalibreServer), "calibre-debug")
+	child := exec.Command(debugPath, "-e", workerPath, "--", dir)
+	child.Env = append(os.Environ(), "CALIBRE_CONFIG_DIRECTORY="+filepath.Join(dir, "calibre-config"))
 	child.Stdout = logFile
 	child.Stderr = logFile
 	child.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
