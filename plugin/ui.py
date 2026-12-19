@@ -1,12 +1,13 @@
 from pathlib import Path
 import json
 import sys
+import subprocess
 
 from calibre.gui2 import error_dialog
 from calibre.gui2.actions import InterfaceAction
 from qt.core import (QApplication, QCheckBox, QDialog, QDialogButtonBox,
                      QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-                     QPushButton, QSpinBox, QTimer, QUrl, QVBoxLayout)
+                     QPushButton, QSpinBox, QTimer, QUrl, QVBoxLayout, QPixmap)
 from calibre.gui2 import open_url
 from calibre_plugins.calibre_tailnet.core import Service, valid_library_url, valid_login_url
 
@@ -65,7 +66,7 @@ class TailnetDialog(QDialog):
         privacy.setWordWrap(True)
         layout.addWidget(privacy)
         controls = QHBoxLayout()
-        for label, fn in [('Save and start', self.start), ('Stop sharing', self.stop), ('Sign in', self.sign_in)]:
+        for label, fn in [('Save / refresh and start', self.start), ('Stop sharing', self.stop), ('Sign in', self.sign_in)]:
             button = QPushButton(label)
             button.clicked.connect(fn)
             controls.addWidget(button)
@@ -83,7 +84,9 @@ class TailnetDialog(QDialog):
         self.open_button.clicked.connect(self.open_library)
         self.opds_button = QPushButton('Copy OPDS link')
         self.opds_button.clicked.connect(lambda: QApplication.clipboard().setText(self.link.text().rstrip('/') + '/opds'))
-        for button in (self.copy_button, self.open_button, self.opds_button):
+        self.qr_button = QPushButton("Show QR code")
+        self.qr_button.clicked.connect(self.show_qr)
+        for button in (self.copy_button, self.open_button, self.opds_button, self.qr_button):
             links.addWidget(button)
         layout.addLayout(links)
         maintenance = QHBoxLayout()
@@ -144,6 +147,24 @@ class TailnetDialog(QDialog):
         if valid_library_url(self.link.text()):
             open_url(QUrl(self.link.text()))
 
+    def show_qr(self):
+        if not valid_library_url(self.link.text()):
+            return
+        def operation():
+            data = subprocess.check_output([str(self.service.binary), 'qr', '--url', self.link.text()], timeout=5)
+            image = QPixmap()
+            if not image.loadFromData(data, 'PNG'):
+                raise RuntimeError('Could not render QR code.')
+            dialog = QDialog(self)
+            dialog.setWindowTitle('Open your library on your phone')
+            layout = QVBoxLayout(dialog)
+            label = QLabel()
+            label.setPixmap(image)
+            layout.addWidget(label)
+            layout.addWidget(QLabel('Connect Tailscale on your phone, then scan this code.'))
+            dialog.exec()
+        self.attempt(operation)
+
     def refresh(self):
         status = self.service.status()
         state = status.get('state', 'Stopped')
@@ -157,6 +178,6 @@ class TailnetDialog(QDialog):
         address = status.get('url') or status.get('ip_url') or ''
         self.link.setText(address if valid_library_url(address) else '')
         available = state == 'Running' and bool(self.link.text())
-        for button in (self.copy_button, self.open_button, self.opds_button):
+        for button in (self.copy_button, self.open_button, self.opds_button, self.qr_button):
             button.setEnabled(available)
         self.login_button.setEnabled(state not in ('Stopped', 'Error', 'Running'))

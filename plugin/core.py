@@ -104,7 +104,7 @@ class Service:
         path = self.base / 'status.json'
         try:
             data = json.loads(path.read_text())
-            if time.time() - path.stat().st_mtime > 12:
+            if time.time() - path.stat().st_mtime > 30:
                 return {'state': 'Stopped', 'error': 'Background service is not reporting. Start it again.'}
             return data
         except FileNotFoundError:
