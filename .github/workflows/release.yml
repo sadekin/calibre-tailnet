@@ -35,6 +35,8 @@ jobs:
           python scripts/package.py
           cd dist
           shasum -a 256 *.zip > SHA256SUMS.txt
+      - name: Gate publication on real Calibre and service smoke tests
+        run: bash scripts/mac_smoke.sh
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: true
