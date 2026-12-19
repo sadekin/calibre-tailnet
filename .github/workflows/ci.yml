@@ -1,0 +1,60 @@
+name: Test and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: companion/go.mod
+          cache-dependency-path: companion/go.sum
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - run: go -C companion test -race ./...
+      - run: go -C companion vet ./...
+  package:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: companion/go.mod
+          cache-dependency-path: companion/go.sum
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build both macOS architectures
+        env:
+          CGO_ENABLED: '0'
+          GOOS: darwin
+        run: |
+          mkdir -p build
+          for arch in arm64 amd64; do
+            GOARCH="$arch" go -C companion build -trimpath -ldflags='-s -w -X main.version=0.1.0' -o "../build/calibre-tailnet-darwin-$arch" ./cmd/calibre-tailnet
+            codesign --force --sign - "build/calibre-tailnet-darwin-$arch"
+          done
+          python scripts/notices.py
+          python scripts/package.py
+      - name: Install Calibre and smoke-test plugin
+        run: |
+          brew install --cask calibre
+          export CALIBRE_CONFIG_DIRECTORY="$RUNNER_TEMP/calibre-test"
+          export TAILNET_TEST_LIBRARY="$RUNNER_TEMP/library"
+          mkdir -p "$CALIBRE_CONFIG_DIRECTORY" "$TAILNET_TEST_LIBRARY"
+          /Applications/calibre.app/Contents/MacOS/calibre-debug -c 'import sys; from calibre.db.legacy import LibraryDatabase; db=LibraryDatabase(sys.argv[1]); db.close()' "$TAILNET_TEST_LIBRARY"
+          /Applications/calibre.app/Contents/MacOS/calibre-customize -a dist/Calibre-Tailnet-0.1.0.zip
+          QT_QPA_PLATFORM=offscreen /Applications/calibre.app/Contents/MacOS/calibre-debug -e scripts/calibre_smoke.py
+          python scripts/lifecycle_smoke.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: calibre-tailnet-macos
+          path: dist/*.zip
+          retention-days: 14
